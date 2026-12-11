@@ -32,8 +32,10 @@ jobs:
           import urllib.request,json,pathlib
           req=urllib.request.Request('https://api.polyhaven.com/files/forrest_ground_03',headers={'User-Agent':'AncientAssetStudio/1.0'})
           with urllib.request.urlopen(req,timeout=30) as r: files=json.load(r)
-          for key,name in [('diff','ground.jpg'),('nor_gl','normal.jpg')]:
-              record=files[key]['1k']['jpg']
+          print('Available texture maps:', sorted(files))
+          for keys,name in [(('Diffuse','diff','Color','col'),'ground.jpg'),(('nor_gl','Normal','normal'),'normal.jpg')]:
+              record=next((files[k].get('1k',{}).get('jpg') for k in keys if k in files and files[k].get('1k',{}).get('jpg')),None)
+              if not record: raise RuntimeError('Missing 1k JPG for '+str(keys))
               with urllib.request.urlopen(record['url'],timeout=60) as r: data=r.read(20000001)
               if len(data)>20000000 or not data.startswith(b'\xff\xd8'):raise RuntimeError('Invalid JPG '+key)
               pathlib.Path('source',name).write_bytes(data)
