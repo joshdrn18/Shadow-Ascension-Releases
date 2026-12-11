@@ -1,4 +1,4 @@
-name: Ancient Studio - forest art-direction review 2
+name: Ancient Studio - mixed forest art-direction review 3
 on:
   push:
     branches: [ancient-quality-review]
@@ -28,6 +28,7 @@ jobs:
           for lod in 0 1 2; do
             curl -fL --retry 2 --max-time 90 "https://tevy.dev/models/scots-pine/v1/lod${lod}.glb" -o "source/lod${lod}.glb"
           done
+          curl -fL --retry 2 --max-time 90 https://tevy.dev/models/norway-spruce/v1/lod2.glb -o source/spruce-lod2.glb
           python - <<'PY'
           import urllib.request,json,pathlib
           req=urllib.request.Request('https://api.polyhaven.com/files/forrest_ground_03',headers={'User-Agent':'AncientAssetStudio/1.0'})
@@ -39,6 +40,15 @@ jobs:
               with urllib.request.urlopen(record['url'],timeout=60) as r: data=r.read(20000001)
               if len(data)>20000000 or not data.startswith(b'\xff\xd8'):raise RuntimeError('Invalid JPG '+key)
               pathlib.Path('source',name).write_bytes(data)
+          for asset,prefix in [('forest_leaves_02','moss'),('forrest_ground_01','leaf')]:
+              req=urllib.request.Request('https://api.polyhaven.com/files/'+asset,headers={'User-Agent':'AncientAssetStudio/1.0'})
+              with urllib.request.urlopen(req,timeout=30) as r: maps=json.load(r)
+              for keys,name in [(('Diffuse','diff','Color','col'),prefix+'ground.jpg'),(('nor_gl','Normal','normal'),prefix+'normal.jpg')]:
+                  record=next((maps[k].get('1k',{}).get('jpg') for k in keys if k in maps and maps[k].get('1k',{}).get('jpg')),None)
+                  if not record:raise RuntimeError('Missing JPG '+asset+' '+str(keys))
+                  with urllib.request.urlopen(record['url'],timeout=60) as r: data=r.read(20000001)
+                  if len(data)>20000000 or not data.startswith(bytes([255,216])):raise RuntimeError('Invalid JPG '+asset)
+                  pathlib.Path('source',name).write_bytes(data)
           # Download glTF dependencies exactly as listed by the official API.
           import posixpath, urllib.parse
           def get(url, dest, limit=80000000):
@@ -46,7 +56,7 @@ jobs:
               with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'AncientAssetStudio/1.0'}),timeout=90) as r: data=r.read(limit+1)
               if len(data)>limit: raise RuntimeError('Source exceeds limit '+url)
               dest.write_bytes(data)
-          for asset in ('rock_moss_set_01','fern_02'):
+          for asset in ('rock_moss_set_01','fern_02','shrub_04'):
               req=urllib.request.Request('https://api.polyhaven.com/files/'+asset,headers={'User-Agent':'AncientAssetStudio/1.0'})
               with urllib.request.urlopen(req,timeout=30) as r: listing=json.load(r)
               print('Model channels',asset,list(listing))
