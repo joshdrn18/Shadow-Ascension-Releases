@@ -28,10 +28,15 @@ for p in mesh.polygons:
     p.use_smooth=True
     for li in p.loop_indices:
         v=mesh.vertices[mesh.loops[li].vertex_index].co;uvs.data[li].uv=((v.x+span/2)/span,(v.y+span/2)/span)
-def import_template(path,cap=None):
+def import_template(path,cap=None,individual=False):
     prev=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=str(path));bpy.context.view_layer.update()
     new=[o for o in bpy.data.objects if o not in prev];meshes=[o for o in new if o.type=='MESH']
     if not meshes:raise RuntimeError('No source meshes '+str(path))
+    if individual:
+        # Weld coincident split vertices before simplifying stone geometry, retaining loop UVs.
+        import bmesh
+        for o in meshes:
+            bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.00005);bm.to_mesh(o.data);bm.free();o.data.update()
     if cap:
         for o in meshes:o.data.calc_loop_triangles()
         total=sum(len(o.data.loop_triangles) for o in meshes)
@@ -49,11 +54,22 @@ def import_template(path,cap=None):
     templates=[];count=0
     for o in meshes:
         o.data.calc_loop_triangles();count+=len(o.data.loop_triangles);templates.append((o.data,o.matrix_world.copy()))
+    singles=[]
+    if individual:
+        for data,world in templates:
+            coords=[world@v.co for v in data.vertices]
+            if not coords:continue
+            mn=Vector([min(v[k] for v in coords) for k in range(3)])
+            mx=Vector([max(v[k] for v in coords) for k in range(3)])
+            if mx.z-mn.z>.001:
+                singles.append(([(data,world)],Vector(((mn.x+mx.x)/2,(mn.y+mx.y)/2,mn.z)),mx.z-mn.z,len(data.loop_triangles)))
     for o in new:bpy.data.objects.remove(o,do_unlink=True)
-    return templates,center,height,count
+    return singles if individual else (templates,center,height,count)
 trees=[import_template(R/'source'/f'tree{i}.glb') for i in [0,1,2]]
 spruce=import_template(R/'source/spruce.glb')
-rocks=import_template(R/'source/rock_moss_set_01/model.gltf',3500)
+rock_variants=import_template(R/'source/rock_moss_set_01/model.gltf',12000,individual=True)
+if not rock_variants:raise RuntimeError('No rock variants')
+rocks=rock_variants[0]
 ferns=import_template(R/'source/fern_02/model.gltf',800)
 shrubs=import_template(R/'source/shrub_04/model.gltf',550)
 for m in bpy.data.materials:
@@ -97,14 +113,42 @@ for j in range(8):
             if add_tree(spruce,x,y,rng.uniform(5.2,10.0),f'Spruce_{j}_{i}'):spruce_count+=1
         elif add_tree(trees[2],x,y,rng.uniform(8,13),f'Pine_{j}_{i}_LOD2'):lodcounts[2]+=1
 if placed<60:raise RuntimeError('Too few trees')
-props={'rocks':0,'ferns':0,'shrubs':0}
-for kind,asset,num,lo,hi,limit in [('rocks',rocks,15,.3,1.2,500000),('ferns',ferns,45,.28,.65,550000),('shrubs',shrubs,100,.25,.8,600000)]:
+props={'rocks':0,'ferns':0,'shrubs':0,'grass_tufts':0}
+for kind,asset,num,lo,hi,limit in [('rocks',rocks,26,.16,.67,490000),('ferns',ferns,45,.28,.65,535000),('shrubs',shrubs,45,.3,.65,550000)]:
     for i in range(num):
         y=rng.uniform(-8,21);side=rng.choice([-1,1]);x=trail(y)+side*rng.uniform(1.9,10)
+        if kind=='rocks':asset=rng.choice(rock_variants)
         if count+asset[3]>limit:break
-        count+=instance(asset,x,y,h(x,y)-.035,rng.uniform(lo,hi),rng.uniform(0,math.tau),f'{kind}_{i:03d}')
+        if abs(x-trail(y))<2.1:continue
+        count+=instance(asset,x,y,h(x,y)-.06,rng.uniform(lo,hi),rng.uniform(0,math.tau),f'{kind}_{i:03d}')
         props[kind]+=1
-if min(props.values())<4:raise RuntimeError('Undergrowth budget exhausted '+str(props))
+if min(v for k,v in props.items() if k!='grass_tufts')<4:raise RuntimeError('Undergrowth budget exhausted '+str(props))
+# Low-poly grass cards, using actual CC0 diffuse and alpha, clustered along trail.
+gm=material('Grass CC0 cutout',(.14,.22,.06),.88)
+gn=gm.node_tree.nodes;gl=gm.node_tree.links;bs=gn.get('Principled BSDF')
+im=gn.new('ShaderNodeTexImage');im.image=bpy.data.images.load(str(R/'source/grass_rgba.png'));gl.new(im.outputs['Color'],bs.inputs['Base Color']);gl.new(im.outputs['Alpha'],bs.inputs['Alpha']);gl.new(im.outputs['Color'],bs.inputs['Emission Color']);bs.inputs['Emission Strength'].default_value=.14
+# Three curved cards per tuft; alpha is derived from original photographed grass, not a solid polygon blade.
+gv=[];gf=[];gu=[]
+for j in range(3):
+    ang=j*math.pi/3
+    for k in range(4):
+        t=k/3;w=.19*(1-.32*t);lean=.11*t*t
+        for sign in [-1,1]:
+            gv.append((sign*w*math.cos(ang)+lean*math.sin(ang),sign*w*math.sin(ang)-lean*math.cos(ang),t*.36))
+            gu.append(((sign+1)/2,t))
+    for k in range(3):
+        q=j*8+k*2;gf.append((q,q+1,q+3,q+2))
+gmesh=bpy.data.meshes.new('Grass tuft cards');gmesh.from_pydata(gv,[],gf);gmesh.update();gmesh.materials.append(gm);uv=gmesh.uv_layers.new()
+for p in gmesh.polygons:
+    for li in p.loop_indices:uv.data[li].uv=gu[gmesh.loops[li].vertex_index]
+gmesh.calc_loop_triangles();gt=len(gmesh.loop_triangles)
+for i in range(1800):
+    y=rng.uniform(-13,26);x=trail(y)+rng.choice([-1,1])*rng.uniform(1.65,8)
+    if math.sin(x*1.1+y*.65)+.6*math.sin(y*1.7-x*.8)<-.30:continue
+    if count+gt>600000:break
+    o=bpy.data.objects.new(f'Grass_{i:04d}',gmesh);s.collection.objects.link(o);o.location=(x,y,h(x,y)-.025);o.rotation_euler.z=rng.uniform(0,math.tau);o.scale=(rng.uniform(.6,1.4),)*3
+    count+=gt;props['grass_tufts']+=1
+if props['grass_tufts']<100:raise RuntimeError('Insufficient grass coverage')
 s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=48;s.cycles.use_denoising=True
 s.render.resolution_x=1280;s.render.resolution_y=800;s.render.resolution_percentage=100
 s.render.image_settings.file_format='PNG';s.view_settings.view_transform='AgX'
@@ -117,5 +161,5 @@ render('player-view.png',(trail(-10),-10,h(trail(-10),-10)+1.75),(trail(4),4,2.4
 render('tree-closeup.png',(trail(-5),-5,h(trail(-5),-5)+1.7),(trail(3)-3,3,2.1),32)
 o.location=(trail(-10),-10,h(trail(-10),-10)+1.75);o.rotation_euler=(Vector((trail(4),4,2.4))-o.location).to_track_quat('-Z','Y').to_euler();cam.lens=30
 bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(out/'forest-review.blend'))
-bpy.ops.export_scene.gltf(filepath=str(out/'forest-review.glb'),export_format='GLB',export_cameras=False,export_lights=False)
-(out/'review.json').write_text(json.dumps({'source':'https://tevy.dev/models/scots-pine','ground':'https://polyhaven.com/a/forrest_ground_03','license':'CC0','triangles':count,'tree_count':placed,'lod_counts':lodcounts,'source_triangles':[t[3] for t in trees],'props':props,'spruce_count':spruce_count,'additional_sources':['https://polyhaven.com/a/rock_moss_set_01','https://polyhaven.com/a/fern_02','https://polyhaven.com/a/shrub_04','https://polyhaven.com/a/forest_leaves_02','https://polyhaven.com/a/forrest_ground_01','https://tevy.dev/models/norway-spruce'],'visual_approval':False,'notes':'68m forest, continuous 4K ground atlas, winding trail with 3.8m tree-center exclusion. Actual canopy clearance and GLB lighting need review.'},indent=2))
+bpy.ops.export_scene.gltf(filepath=str(out/'forest-review.glb'),export_format='GLB',export_image_format='JPEG',export_jpeg_quality=85,export_cameras=False,export_lights=False)
+(out/'review.json').write_text(json.dumps({'source':'https://tevy.dev/models/scots-pine','ground':'https://polyhaven.com/a/forrest_ground_03','license':'CC0','triangles':count,'tree_count':placed,'lod_counts':lodcounts,'source_triangles':[t[3] for t in trees],'props':props,'spruce_count':spruce_count,'additional_sources':['https://polyhaven.com/a/rock_moss_set_01','https://polyhaven.com/a/fern_02','https://polyhaven.com/a/shrub_04','https://polyhaven.com/a/forest_leaves_02','https://polyhaven.com/a/forrest_ground_01','https://tevy.dev/models/norway-spruce','https://polyhaven.com/a/grass_medium_01'],'visual_approval':False,'notes':'68m forest, continuous 2K ground atlas and CC0 grass cards, winding trail with 3.8m tree-center exclusion. Actual canopy clearance and GLB lighting need review.'},indent=2))
