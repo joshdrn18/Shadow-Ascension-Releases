@@ -2,12 +2,12 @@
   "source": "https://tevy.dev/models/scots-pine",
   "ground": "https://polyhaven.com/a/forrest_ground_03",
   "license": "CC0",
-  "triangles": 599376,
-  "tree_count": 118,
+  "triangles": 599147,
+  "tree_count": 119,
   "lod_counts": [
     1,
     3,
-    29
+    32
   ],
   "source_triangles": [
     46910,
@@ -17,9 +17,9 @@
   "props": {
     "rocks": 14,
     "ferns": 45,
-    "shrubs": 65
+    "shrubs": 64
   },
-  "spruce_count": 85,
+  "spruce_count": 83,
   "additional_sources": [
     "https://polyhaven.com/a/rock_moss_set_01",
     "https://polyhaven.com/a/fern_02",
@@ -29,5 +29,5 @@
     "https://tevy.dev/models/norway-spruce"
   ],
   "visual_approval": false,
-  "notes": "68m mixed-species forest, textured trail and ground materials, reserved background and shrub coverage. GLB lighting may differ from Cycles."
+  "notes": "68m forest, continuous 4K ground atlas, winding trail with 3.8m tree-center exclusion. Actual canopy clearance and GLB lighting need review."
 }
