@@ -1,26 +1,26 @@
 {
-  "run": "49122476395",
-  "commit": "78045b214017412142aeac924a1fa852a9f6d663",
+  "run": "49123789530",
+  "commit": "d26609c8542341619eeb044375898819873085f4",
   "files": {
     "player-view.png": {
-      "bytes": 2161836,
-      "sha256": "91b7bf780604c40f6e78e74130151ba4c648c8c186e00160801cb0547bd52a7f"
+      "bytes": 2259272,
+      "sha256": "9158cdf29a6f072d1482ba77eb643464c5a0bbce39e2c89bd4724b59121a1c5b"
     },
     "tree-closeup.png": {
-      "bytes": 2128940,
-      "sha256": "2fea4a02f495b253c4fd7ced637c704b2d6ea2fb848058da8e858a6cc7688616"
+      "bytes": 2210675,
+      "sha256": "7c1b97fe847c9e8e93397f5f4a104c71b3e61b2a9e4bdf663c2f58561a1fc00f"
     },
     "forest-review.blend": {
-      "bytes": 84994324,
-      "sha256": "ef955431bc935ce0401eaf3d42e75a806c726f5dbc8e63a66a620ccec9e03d4f"
+      "bytes": 55312191,
+      "sha256": "cac9da45062791313d5f30ffe52fa69b528685afda039dcb195c28e5d56774f3"
     },
     "forest-review.glb": {
-      "bytes": 73541168,
-      "sha256": "08a15d33661fceef81913c6db9ebbc8bcb91252bc7cc4c20d3437b52c870b204"
+      "bytes": 27714668,
+      "sha256": "5589b76ddd083f924203bea9e7f8ac40d341ff996128dca7081d6fb259e84c73"
     },
     "review.json": {
-      "bytes": 850,
-      "sha256": "07d50f4999dbe8f58367ba77e97385d8de66519f102d1a8ced01d074c46a837c"
+      "bytes": 942,
+      "sha256": "de8b13ba949e6eb1f36e374c99b44e67eca9d27ed0049f1ca2bf2fd1438adf67"
     }
   },
   "visual_approval": false

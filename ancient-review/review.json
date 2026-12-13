@@ -2,7 +2,7 @@
   "source": "https://tevy.dev/models/scots-pine",
   "ground": "https://polyhaven.com/a/forrest_ground_03",
   "license": "CC0",
-  "triangles": 599147,
+  "triangles": 569020,
   "tree_count": 119,
   "lod_counts": [
     1,
@@ -15,9 +15,10 @@
     1942
   ],
   "props": {
-    "rocks": 14,
-    "ferns": 45,
-    "shrubs": 64
+    "rocks": 19,
+    "ferns": 42,
+    "shrubs": 28,
+    "grass_tufts": 1082
   },
   "spruce_count": 83,
   "additional_sources": [
@@ -26,8 +27,9 @@
     "https://polyhaven.com/a/shrub_04",
     "https://polyhaven.com/a/forest_leaves_02",
     "https://polyhaven.com/a/forrest_ground_01",
-    "https://tevy.dev/models/norway-spruce"
+    "https://tevy.dev/models/norway-spruce",
+    "https://polyhaven.com/a/grass_medium_01"
   ],
   "visual_approval": false,
-  "notes": "68m forest, continuous 4K ground atlas, winding trail with 3.8m tree-center exclusion. Actual canopy clearance and GLB lighting need review."
+  "notes": "68m forest, continuous 2K ground atlas and CC0 grass cards, winding trail with 3.8m tree-center exclusion. Actual canopy clearance and GLB lighting need review."
 }
