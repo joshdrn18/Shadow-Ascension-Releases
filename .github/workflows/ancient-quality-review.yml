@@ -4,7 +4,7 @@ on:
     branches: [ancient-quality-review]
     paths: ['.github/workflows/ancient-quality-review.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: ancient-quality-review
   cancel-in-progress: true
@@ -100,11 +100,40 @@ jobs:
           assert 0<report['triangles']<=600000 and report['tree_count']>=8
           print(report)
           PY
-      - name: Retain evidence for one day
+      - name: Retain evidence for three days
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ancient-forest-review
           path: review-output/
           if-no-files-found: warn
-          retention-days: 1
+          retention-days: 3
+      - name: Preserve completed model and render on dedicated review branch
+        if: success()
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/ancient-review-output
+          git worktree add --detach "$RUNNER_TEMP/ancient-output" FETCH_HEAD
+          python - <<'PY'
+          import pathlib, os, shutil, hashlib, json
+          src=pathlib.Path('review-output')
+          dest=pathlib.Path(os.environ['RUNNER_TEMP'])/'ancient-output'/'ancient-review'
+          dest.mkdir(exist_ok=True)
+          files=['player-view.png','tree-closeup.png','forest-review.blend','forest-review.glb','review.json']
+          manifest={}
+          for name in files:
+              p=src/name
+              size=p.stat().st_size
+              if not 100<size<95*1024*1024:raise RuntimeError('Unexpected file size '+name)
+              shutil.copyfile(p,dest/name)
+              manifest[name]={'bytes':size,'sha256':hashlib.file_digest(p.open('rb'),'sha256').hexdigest()}
+          (dest/'manifest.json').write_text(json.dumps({'run':os.environ['GITHUB_RUN_ID'],'commit':os.environ['GITHUB_SHA'],'files':manifest,'visual_approval':False},indent=2))
+          (dest/'LICENSE-SOURCES.txt').write_text('CC0 source models and textures: Tevy and Poly Haven. See review.json for source URLs. This scene is a quality-review candidate, not a production-approved asset.\n')
+          PY
+          cd "$RUNNER_TEMP/ancient-output"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- ancient-review/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Preserve Ancient Studio review ${GITHUB_RUN_ID}"
+          git push origin HEAD:refs/heads/ancient-review-output
