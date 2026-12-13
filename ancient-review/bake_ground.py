@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 R=Path('source')
-SIZE=4096
+SIZE=2048
 SPAN=68.
 def smooth(a,b,v):
     t=np.clip((v-a)/(b-a),0,1)
@@ -36,4 +36,10 @@ for i in range(0,SIZE,128):
     norm[i:i+len(y)]=np.clip(normals*.5+.5,0,1)*255
 Image.fromarray(out).save(R/'ground-atlas.jpg',quality=93,subsampling=0)
 Image.fromarray(norm).save(R/'normal-atlas.jpg',quality=96,subsampling=0)
-print('Baked continuous 4096x4096 ground atlas')
+print('Baked continuous 2048x2048 ground atlas')
+
+# Original CC0 grass diffuse + alpha maps, merged without losing transparency.
+color=Image.open(R/'grass-diffuse.jpg').convert('RGB').resize((1024,1024),Image.Resampling.LANCZOS)
+alpha=Image.open(R/'grass-alpha.png').convert('L').resize(color.size,Image.Resampling.LANCZOS)
+color.putalpha(alpha); color.save(R/'grass_rgba.png')
+print('Prepared 1024 RGBA grass atlas')
