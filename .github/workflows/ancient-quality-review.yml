@@ -1,4 +1,4 @@
-name: Ancient Studio - mixed forest art-direction review 3
+name: Ancient Studio - continuous forest trail review 4
 on:
   push:
     branches: [ancient-quality-review]
@@ -86,6 +86,10 @@ jobs:
           npm install --no-audit --no-fund --no-save three@0.184.0 playwright@1.51.1
           npx playwright install --with-deps chromium
           node ancient-review/decode.mjs
+      - name: Bake continuous CC0 ground atlas
+        run: |
+          python -m pip install --disable-pip-version-check numpy pillow
+          python ancient-review/bake_ground.py
       - name: Render with Cycles and export editable model
         run: |
           blender --version
