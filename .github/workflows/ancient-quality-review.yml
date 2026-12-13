@@ -1,4 +1,4 @@
-name: Ancient Studio - continuous forest trail review 4
+name: Ancient Studio - forest floor and stone review 5
 on:
   push:
     branches: [ancient-quality-review]
@@ -59,6 +59,16 @@ jobs:
                   with urllib.request.urlopen(record['url'],timeout=60) as r: data=r.read(20000001)
                   if len(data)>20000000 or not data.startswith(bytes([255,216])):raise RuntimeError('Invalid JPG '+asset)
                   pathlib.Path('source',name).write_bytes(data)
+          # Download only CC0 grass maps, not the high-poly scatter scene.
+          req=urllib.request.Request('https://api.polyhaven.com/files/grass_medium_01',headers={'User-Agent':'AncientAssetStudio/1.0'})
+          with urllib.request.urlopen(req,timeout=30) as r: grassmaps=json.load(r)
+          print('Grass channels:',list(grassmaps))
+          for keys,formats,name in [(('diffuse','diff','color','col'),('jpg','png'),'grass-diffuse.jpg'),(('alpha','opacity'),('png','jpg'),'grass-alpha.png')]:
+              record=next((grassmaps[k].get(res,{}).get(fmt) for k in grassmaps if k.lower() in keys for res in ('1k','2k') for fmt in formats if grassmaps[k].get(res,{}).get(fmt)),None)
+              if not record:raise RuntimeError('Missing grass texture '+str(keys))
+              with urllib.request.urlopen(record['url'],timeout=60) as r: data=r.read(20000001)
+              if len(data)>20000000:raise RuntimeError('Grass map too large')
+              pathlib.Path('source',name).write_bytes(data)
           # Download glTF dependencies exactly as listed by the official API.
           import posixpath, urllib.parse
           def get(url, dest, limit=80000000):
