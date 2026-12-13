@@ -1,0 +1,1 @@
+CC0 source models and textures: Tevy and Poly Haven. See review.json for source URLs. This scene is a quality-review candidate, not a production-approved asset.
